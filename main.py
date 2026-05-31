@@ -46,6 +46,9 @@ class ServicoLivros:
 
     def remover(self, livro_id: int) -> bool:
         return self._repo.remover(livro_id)
+    
+    def buscar_por_titulo(self, titulo: str) -> list[Livro]:
+        return self._repo.buscar_por_titulo(titulo)
 
 
 # ----------------------------------------------------------------------
@@ -67,6 +70,14 @@ servico = ServicoLivros(RepositorioEmMemoria())
 def listar_livros():
     return servico.listar()
 
+@app.get("/livros/busca", response_model=list[Livro])
+def buscar_livros_por_titulo(titulo: str):
+    if not titulo.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="O parametro 'titulo' nao pode ser vazio",
+        )
+    return servico.buscar_por_titulo(titulo)
 
 @app.get("/livros/{livro_id}", response_model=Livro)
 def buscar_livro(livro_id: int):
