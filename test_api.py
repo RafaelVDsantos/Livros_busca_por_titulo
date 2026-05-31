@@ -156,3 +156,45 @@ def test_fluxo_completo_criar_buscar_atualizar_remover():
     # remove
     client.delete(f"/livros/{livro_id}")
     assert client.get(f"/livros/{livro_id}").status_code == 404
+
+# ----------------------------------------------------------------------
+# Busca por titulo
+# ----------------------------------------------------------------------
+
+def test_busca_por_titulo_retorna_livros_correspondentes():
+    _criar_livro_exemplo(titulo="Dom Casmurro", isbn="978-00-0001-0")
+    _criar_livro_exemplo(titulo="Dom Quixote", isbn="978-00-0002-0")
+    _criar_livro_exemplo(titulo="Memorias Postumas", isbn="978-00-0003-0")
+
+    resp = client.get("/livros/busca?titulo=Dom")
+    assert resp.status_code == 200
+    titulos = [livro["titulo"] for livro in resp.json()]
+    assert "Dom Casmurro" in titulos
+    assert "Dom Quixote" in titulos
+    assert "Memorias Postumas" not in titulos
+
+
+def test_busca_por_titulo_case_insensitive():
+    _criar_livro_exemplo(titulo="Iracema", isbn="978-00-0004-0")
+
+    resp = client.get("/livros/busca?titulo=iracema")
+    assert resp.status_code == 200
+    titulos = [livro["titulo"] for livro in resp.json()]
+    assert "Iracema" in titulos
+
+
+def test_busca_por_titulo_sem_resultado_retorna_lista_vazia():
+    resp = client.get("/livros/busca?titulo=XYZinexistente123")
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+
+def test_busca_por_titulo_vazio_retorna_400():
+    resp = client.get("/livros/busca?titulo=   ")
+    assert resp.status_code == 400
+    assert "vazio" in resp.json()["detail"]
+
+
+def test_busca_por_titulo_sem_parametro_retorna_422():
+    resp = client.get("/livros/busca")
+    assert resp.status_code == 422
